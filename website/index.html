@@ -1,312 +1,431 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
 <head>
-<meta charset="UTF-8" />
-<meta name="viewport" content="width=device-width, initial-scale=1" />
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Scan Screen QR Code — macOS menu bar QR scanner</title>
-<meta name="description" content="A native macOS menu bar app that detects QR codes anywhere on your screen and copies them to your clipboard. Private, sandboxed, powered by Apple Vision." />
-<link rel="icon" type="image/png" href="icon.png" />
-<meta property="og:title" content="Scan Screen QR Code" />
-<meta property="og:description" content="Scan any QR code on your Mac's screen — from the menu bar or a global hotkey." />
-<meta property="og:image" content="icon.png" />
-<meta property="og:type" content="website" />
+<meta name="description" content="A native macOS menu bar app that reads QR codes already on your screen and copies them to your clipboard. Private, sandboxed, powered by Apple Vision.">
+<meta property="og:title" content="Scan Screen QR Code">
+<meta property="og:description" content="Reads QR codes that are already on your Mac's screen — from the menu bar or a global hotkey. No phone, no camera.">
+<meta property="og:image" content="icon.png">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://sa.ndropad.in/scan-qr-code/">
+<meta name="theme-color" content="#FAFAF7" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#141417" media="(prefers-color-scheme: dark)">
+<link rel="icon" type="image/png" href="icon.png">
 <style>
+:root {
+  --paper: #FAFAF7;
+  --ink: #16161A;
+  --muted: #63636B;
+  --line: #E2E2DB;
+  --panel: #F1F1EA;
+  --accent: #5856D6;
+  --accent-deep: #4644B8;
+  --mono: ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace;
+  --sans: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+}
+@media (prefers-color-scheme: dark) {
   :root {
-    --bg: #ffffff;
-    --bg-soft: #f5f5f7;
-    --text: #1d1d1f;
-    --text-soft: #6e6e73;
-    --accent: #5856d6;
-    --accent-strong: #4644b8;
-    --accent-tint: rgba(88, 86, 214, 0.10);
-    --accent-glow: rgba(88, 86, 214, 0.12);
-    --border: #d2d2d7;
-    --card: #ffffff;
-    --shadow: rgba(0, 0, 0, 0.06);
-    --gutter: 24px;
+    --paper: #141417;
+    --ink: #ECECEF;
+    --muted: #9C9CA4;
+    --line: #2A2A31;
+    --panel: #1C1C21;
+    --accent: #8B89FF;
+    --accent-deep: #7D7BFF;
   }
-  @media (prefers-color-scheme: dark) {
-    :root {
-      --bg: #000000;
-      --bg-soft: #1d1d1f;
-      --text: #f5f5f7;
-      --text-soft: #a1a1a6;
-      --accent: #7d7bff;
-      --accent-strong: #6a68f0;
-      --accent-tint: rgba(125, 123, 255, 0.16);
-      --accent-glow: rgba(125, 123, 255, 0.14);
-      --border: #424245;
-      --card: #1d1d1f;
-      --shadow: rgba(0, 0, 0, 0.4);
-    }
-  }
-  * { box-sizing: border-box; margin: 0; padding: 0; }
-  html { scroll-behavior: smooth; }
-  body {
-    font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
-    background: var(--bg);
-    color: var(--text);
-    line-height: 1.5;
-    -webkit-font-smoothing: antialiased;
-  }
-  a { color: var(--accent); text-decoration: none; }
-  a:hover { text-decoration: underline; }
-  .wrap { max-width: 980px; margin: 0 auto; padding: 0 var(--gutter); }
-  section { padding: 72px 0; }
+}
+* { margin: 0; padding: 0; box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+}
+body {
+  background: var(--paper);
+  color: var(--ink);
+  font-family: var(--sans);
+  font-size: 1.0625rem;
+  line-height: 1.6;
+  -webkit-font-smoothing: antialiased;
+}
+a { color: inherit; text-underline-offset: 3px; text-decoration-thickness: 1px; text-decoration-color: var(--line); }
+a:hover { text-decoration-color: var(--ink); }
+a:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; border-radius: 2px; }
+.wrap { max-width: 900px; margin: 0 auto; padding: 0 1.5rem; }
 
-  /* Hero */
-  .hero {
-    text-align: center; padding: 96px var(--gutter) 64px;
-    background: radial-gradient(ellipse 70% 60% at 50% -8%, var(--accent-glow), transparent 70%);
-  }
-  .hero img.app-icon {
-    width: 128px; height: 128px; border-radius: 28px;
-    box-shadow: 0 12px 32px rgba(0,0,0,0.18);
-  }
-  .hero h1 { font-size: 48px; font-weight: 700; letter-spacing: -0.02em; margin: 28px 0 8px; }
-  .hero .tagline { font-size: 21px; color: var(--text-soft); max-width: 620px; margin: 0 auto 32px; }
-  .store { display: flex; justify-content: center; margin-bottom: 18px; }
-  .store-badge { display: inline-block; transition: opacity 0.2s; }
-  .store-badge:hover { opacity: 0.85; }
-  .store-badge img { height: 48px; width: auto; display: block; }
-  .badges { display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; }
-  .btn {
-    display: inline-block; padding: 12px 24px; border-radius: 980px;
-    font-size: 16px; font-weight: 500;
-    transition: transform 0.2s, box-shadow 0.2s, border-color 0.2s, background 0.2s;
-  }
-  .btn:hover { text-decoration: none; transform: translateY(-1px); }
-  .btn-primary {
-    background: linear-gradient(135deg, var(--accent), var(--accent-strong));
-    color: #fff; box-shadow: 0 6px 16px var(--accent-glow);
-  }
-  .btn-secondary { background: var(--card); color: var(--text); border: 1px solid var(--border); }
-  .btn-secondary:hover { border-color: var(--accent); color: var(--accent); box-shadow: 0 4px 14px var(--shadow); }
-  .soon { font-size: 13px; color: var(--text-soft); margin-top: 14px; }
+/* ---- header ---- */
+.site-head {
+  display: flex; justify-content: space-between; align-items: baseline; gap: 1rem;
+  padding: 1.5rem 0;
+  font-family: var(--mono); font-size: 0.85rem;
+}
+.site-head a { text-decoration: none; color: var(--muted); }
+.site-head a:hover { color: var(--ink); }
+.brand { display: inline-flex; align-items: center; gap: 0.55rem; color: var(--ink) !important; font-weight: 600; letter-spacing: 0.02em; white-space: nowrap; }
+.brand .tile {
+  display: grid; place-items: center; width: 20px; height: 20px;
+  background: var(--accent); border-radius: 5px;
+}
+.brand .tile svg { width: 11px; height: 11px; fill: #fff; }
+nav.top { display: flex; flex-wrap: wrap; gap: 0.4rem 1.4rem; justify-content: flex-end; }
 
-  /* Screenshot */
-  .shot { text-align: center; padding-top: 0; }
-  .shot img {
-    max-width: 100%; border-radius: 14px; border: 1px solid var(--border);
-    box-shadow: 0 20px 50px rgba(0,0,0,0.16);
-  }
+/* ---- hero ---- */
+.hero {
+  display: grid; grid-template-columns: 1fr auto; gap: 3.5rem; align-items: center;
+  padding: 3.5rem 0 4.5rem;
+}
+.eyebrow {
+  font-family: var(--mono); font-size: 0.8rem; letter-spacing: 0.08em;
+  text-transform: uppercase; color: var(--muted);
+}
+.hero .eyebrow { margin-bottom: 1.25rem; }
+h1 {
+  font-family: var(--mono);
+  font-size: clamp(1.8rem, 4.5vw, 2.7rem);
+  line-height: 1.15; letter-spacing: -0.02em; font-weight: 600;
+  max-width: 12ch;
+}
+.lede { margin-top: 1.5rem; max-width: 42ch; color: var(--muted); }
+.lede strong { color: var(--ink); font-weight: 600; }
+.actions { margin-top: 1.75rem; display: flex; flex-wrap: wrap; gap: 0.6rem; align-items: center; }
+.btn {
+  font-family: var(--mono); font-size: 0.85rem; text-decoration: none;
+  padding: 0.6rem 0.9rem; border-radius: 6px; white-space: nowrap;
+}
+.btn-primary { background: var(--ink); color: var(--paper); }
+.btn-primary:hover { background: var(--accent-deep); color: #fff; }
+.btn-ghost { border: 1px solid var(--line); }
+.btn-ghost:hover { border-color: var(--ink); }
+.meta { margin-top: 1.5rem; font-family: var(--mono); font-size: 0.8rem; color: var(--muted); }
 
-  h2 { font-size: 34px; font-weight: 700; letter-spacing: -0.02em; text-align: center; margin-bottom: 12px; }
-  .section-sub { text-align: center; color: var(--text-soft); font-size: 18px; margin-bottom: 44px; }
+/* ---- the scene: a Mac screen, mid-scan ---- */
+.scene { justify-self: end; text-align: center; }
+.screen {
+  position: relative; width: min(330px, calc(100vw - 3rem)); height: 360px;
+  border-radius: 14px; padding: 10px;
+  background: linear-gradient(160deg, #E9E9F8, #D5D5EE);
+  border: 1px solid #CFCFDA;
+  box-shadow: 0 1px 2px rgba(20,20,25,0.05), 0 12px 28px rgba(20,20,25,0.09);
+  text-align: left;
+}
+.mbar {
+  display: flex; align-items: center; justify-content: flex-end; gap: 0.8rem;
+  background: rgba(250,250,248,0.92); border: 1px solid #E3E3DC; border-radius: 8px;
+  padding: 0.4rem 0.8rem; color: #3C3C43;
+  font-family: var(--sans); font-size: 0.72rem;
+}
+.mbar .dot-ico { width: 12px; height: 12px; border-radius: 3px; background: #B9B9B3; }
+.mbar .dot-ico.round { border-radius: 50%; }
+.mbar .qr-ico {
+  display: grid; place-items: center; width: 22px; height: 20px;
+  background: #5856D6; border-radius: 5px;
+}
+.mbar .qr-ico svg { width: 12px; height: 12px; fill: #fff; }
+.mbar time { font-variant-numeric: tabular-nums; }
+.mdrop {
+  position: absolute; top: 46px; right: 18px; width: 244px;
+  background: rgba(250,250,248,0.98); border: 1px solid #E3E3DC; border-radius: 10px;
+  padding: 5px; font-family: var(--sans); font-size: 0.8rem; color: #1D1D22;
+  box-shadow: 0 10px 24px rgba(20,20,25,0.14);
+  animation: menu 8s ease-in-out infinite;
+}
+.mdrop .item { padding: 0.3rem 0.7rem; border-radius: 6px; white-space: nowrap; }
+.mdrop .item.sel { background: #5856D6; color: #fff; }
+.mdrop hr { border: 0; border-top: 1px solid #E7E7E0; margin: 5px 9px; }
+@keyframes menu {
+  0%, 14% { opacity: 1; }
+  19%, 88% { opacity: 0; }
+  95%, 100% { opacity: 1; }
+}
+.qr-target {
+  position: absolute; left: 22px; bottom: 70px;
+  overflow: hidden;
+  width: 124px; height: 124px; padding: 13px;
+  background: #fff; border: 1px solid #E3E3DC; border-radius: 6px;
+  box-shadow: 0 1px 2px rgba(20,20,25,0.05), 0 8px 20px rgba(20,20,25,0.07);
+}
+.qr-target svg { display: block; width: 100%; height: 100%; }
+.scanline {
+  position: absolute; left: 0; right: 0; top: -8%; height: 3px;
+  background: #5856D6; opacity: 0;
+  box-shadow: 0 0 12px 3px rgba(88,86,214,0.45);
+  animation: sweep 8s ease-in-out infinite;
+}
+@keyframes sweep {
+  0%, 22% { top: -6%; opacity: 0; }
+  26% { opacity: 0.9; }
+  40% { opacity: 0.9; }
+  44%, 45% { top: 102%; opacity: 0; }
+  46%, 100% { top: -6%; opacity: 0; }
+}
+.hud {
+  position: absolute; bottom: 16px; left: 50%; transform: translateX(-50%);
+  background: rgba(28,28,33,0.92); color: #F5F5F7;
+  font-family: var(--sans); font-size: 0.72rem; white-space: nowrap;
+  padding: 0.45rem 0.9rem; border-radius: 9px;
+  opacity: 0;
+  animation: hud 8s ease-in-out infinite;
+}
+@keyframes hud {
+  0%, 46% { opacity: 0; }
+  51%, 86% { opacity: 1; }
+  92%, 100% { opacity: 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .hud { opacity: 1; }
+  .scanline { opacity: 0; }
+}
+.scene figcaption {
+  margin-top: 1rem; font-family: var(--mono); font-size: 0.78rem;
+  color: var(--muted); max-width: 30ch; margin-left: auto; margin-right: auto;
+}
 
-  /* Features */
-  .features { display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; }
-  .feature {
-    background: var(--card); border: 1px solid var(--border);
-    border-radius: 16px; padding: 26px;
-    transition: transform 0.2s, box-shadow 0.2s, border-color 0.2s;
-  }
-  .feature:hover {
-    transform: translateY(-3px);
-    box-shadow: 0 14px 32px var(--shadow);
-    border-color: transparent;
-  }
-  .icon-tile {
-    width: 46px; height: 46px; border-radius: 13px;
-    background: var(--accent-tint); color: var(--accent);
-    display: flex; align-items: center; justify-content: center;
-  }
-  .icon-tile svg { width: 25px; height: 25px; }
-  .feature h3 { font-size: 18px; margin: 16px 0 6px; }
-  .feature p { color: var(--text-soft); font-size: 15px; }
+/* ---- sections ---- */
+section { border-top: 1px solid var(--line); padding: 3rem 0 4rem; }
+section .eyebrow { margin-bottom: 0.9rem; }
+h2 {
+  font-size: clamp(1.4rem, 3vw, 1.75rem);
+  letter-spacing: -0.02em; line-height: 1.3; font-weight: 700;
+  max-width: 30ch;
+}
+.prose { margin-top: 1rem; color: var(--muted); max-width: 60ch; }
+.prose p + p { margin-top: 0.9rem; }
+.prose strong, .prose a { color: var(--ink); }
+code {
+  font-family: var(--mono); font-size: 0.86em;
+  background: var(--panel); border-radius: 5px; padding: 2px 6px;
+}
 
-  /* Steps */
-  .steps { max-width: 640px; margin: 0 auto; }
-  .step { display: flex; gap: 18px; padding: 18px 0; border-bottom: 1px solid var(--border); }
-  .step:last-child { border-bottom: none; }
-  .step .num {
-    flex: 0 0 36px; height: 36px; border-radius: 50%;
-    background: linear-gradient(135deg, var(--accent), var(--accent-strong));
-    color: #fff; font-weight: 600;
-    display: flex; align-items: center; justify-content: center;
-  }
-  .step h3 { font-size: 17px; margin-bottom: 2px; }
-  .step p { color: var(--text-soft); font-size: 15px; }
+/* features — QR-module bullets */
+.grid {
+  list-style: none; margin-top: 2rem;
+  display: grid; grid-template-columns: 1fr 1fr; gap: 1.4rem 3rem;
+}
+.grid li { padding-left: 1.4rem; position: relative; color: var(--muted); font-size: 0.97rem; }
+.grid li::before {
+  content: ""; position: absolute; left: 2px; top: 0.55em;
+  width: 7px; height: 7px; background: var(--ink); /* a QR module */
+}
+.grid li strong { color: var(--ink); font-weight: 600; }
 
-  /* Plain content sections */
-  .soft {
-    background: linear-gradient(
-      to bottom,
-      var(--bg) 0,
-      var(--bg-soft) 120px,
-      var(--bg-soft) calc(100% - 120px),
-      var(--bg) 100%
-    );
-  }
-  .prose {
-    max-width: 700px; margin: 0 auto;
-    background: var(--card); border: 1px solid var(--border);
-    border-radius: 18px; padding: 32px 36px;
-    box-shadow: 0 4px 24px var(--shadow);
-  }
-  .prose p { color: var(--text-soft); font-size: 17px; margin-bottom: 14px; }
-  .prose p:last-child { margin-bottom: 0; }
-  .prose ul { color: var(--text-soft); font-size: 17px; margin: 0 0 14px 22px; }
-  .prose li { margin-bottom: 6px; }
-  .prose strong { color: var(--text); }
-  .prose h3 { font-size: 19px; margin: 26px 0 8px; }
-  .prose h3:first-child { margin-top: 0; }
+/* how it works — pipeline */
+.pipeline { margin-top: 1.5rem; max-width: 60ch; }
+.pipe-step {
+  display: grid; grid-template-columns: 34px 1fr; gap: 1rem; align-items: start;
+  padding: 1.1rem 0;
+}
+.pipe-step + .pipe-step { border-top: 1px dashed var(--line); }
+.pipe-step .g { font-family: var(--mono); font-size: 0.85rem; color: var(--accent); padding-top: 0.2em; }
+.pipe-step h3 { font-size: 1rem; font-weight: 700; }
+.pipe-step p { margin-top: 0.25rem; font-size: 0.93rem; color: var(--muted); }
 
-  /* Footer */
-  footer { padding: 44px 0; text-align: center; color: var(--text-soft); font-size: 14px; border-top: 1px solid var(--border); }
-  footer a { color: var(--text-soft); }
+/* privacy — is / isn't */
+.fit { margin-top: 2rem; display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+.fit-col { border: 1px solid var(--line); border-radius: 12px; background: var(--panel); padding: 1.4rem 1.5rem; }
+.fit-col h3 { font-family: var(--mono); font-size: 0.85rem; font-weight: 700; letter-spacing: 0.02em; }
+.fit-col.yes h3 { color: var(--accent); }
+.fit-col.no h3 { color: var(--muted); }
+.fit-col ul { list-style: none; margin-top: 0.8rem; }
+.fit-col li { padding: 0.45rem 0; font-size: 0.93rem; color: var(--muted); display: flex; gap: 10px; line-height: 1.5; }
+.fit-col li::before { font-family: var(--mono); flex: none; }
+.fit-col.yes li::before { content: "▪"; color: var(--accent); }
+.fit-col.no li::before { content: "—"; color: var(--line); }
+.fit-note { margin-top: 1rem; font-size: 0.88rem; color: var(--muted); max-width: 60ch; }
+.fit-note strong { color: var(--ink); }
 
-  @media (max-width: 720px) {
-    :root { --gutter: 28px; }
-    .hero { padding-top: 72px; }
-    .hero h1 { font-size: 36px; }
-    .features { grid-template-columns: 1fr; }
-    h2 { font-size: 28px; }
-    section { padding: 56px 0; }
-    .prose { padding: 26px 24px; }
-  }
+/* support */
+.qa { margin-top: 1.5rem; max-width: 60ch; }
+.qa h3 { font-size: 1rem; font-weight: 700; margin-top: 1.6rem; }
+.qa h3:first-child { margin-top: 0; }
+.qa p { margin-top: 0.3rem; font-size: 0.95rem; color: var(--muted); }
+.qa strong { color: var(--ink); }
+.qa a { color: var(--ink); }
+
+/* ---- footer ---- */
+.site-foot {
+  border-top: 1px solid var(--line);
+  padding: 2.5rem 0 3.5rem;
+  font-family: var(--mono); font-size: 0.8rem; color: var(--muted);
+  display: grid; gap: 0.5rem;
+}
+.site-foot a { color: var(--muted); }
+.site-foot a:hover { color: var(--ink); }
+
+@media (max-width: 780px) {
+  .hero { grid-template-columns: 1fr; gap: 3rem; padding: 2.5rem 0 3.5rem; }
+  .scene { justify-self: start; text-align: left; }
+  .scene figcaption { margin-left: 0; }
+  .grid { grid-template-columns: 1fr; }
+  .fit { grid-template-columns: 1fr; }
+}
+@media (max-width: 560px) {
+  .site-head { flex-direction: column; gap: 0.6rem; }
+  nav.top { justify-content: flex-start; font-size: 0.8rem; gap: 0.3rem 1.1rem; }
+}
 </style>
 </head>
 <body>
 
-<header class="hero wrap">
-  <img class="app-icon" src="icon.png" alt="Scan Screen QR Code app icon" />
-  <h1>Scan Screen QR Code</h1>
-  <p class="tagline">Scan any QR code on your Mac's screen — straight from the menu bar or a global hotkey. No phone, no camera.</p>
-  <div class="store">
-    <a class="store-badge" href="https://apps.apple.com/app/id6770797205" aria-label="Download Scan Screen QR Code on the Mac App Store">
-      <img src="mac-app-store-badge.svg" alt="Download on the Mac App Store" />
+<div class="wrap">
+  <header class="site-head">
+    <a class="brand" href="./">
+      <span class="tile" aria-hidden="true"><svg viewBox="0 0 7 7"><path d="M0 0h3v3H0zM1 1v1h1V1zM4 0h3v3H4zM5 1v1h1V1zM0 4h3v3H0zM1 5v1h1V5zM4 4h1v1H4zM6 4h1v1H6zM5 5h1v1H5zM4 6h1v1H4zM6 6h1v1H6z"/></svg></span>
+      scan-qr-code
     </a>
-  </div>
-  <div class="badges">
-    <a class="btn btn-secondary" href="#support">Get Support</a>
-    <a class="btn btn-secondary" href="https://github.com/spadin/scan-qr-code">View on GitHub</a>
-  </div>
-  <p class="soon">Free &amp; open source · macOS 14 or later</p>
-</header>
+    <nav class="top" aria-label="Sections">
+      <a href="#features">features</a>
+      <a href="#how">how it works</a>
+      <a href="#privacy">privacy</a>
+      <a href="#support">support</a>
+      <a href="https://github.com/spadin/scan-qr-code">github</a>
+    </nav>
+  </header>
 
-<section class="shot wrap">
-  <img src="screenshot.png" alt="Scan Screen QR Code running in the macOS menu bar" />
-</section>
+  <main>
+    <section class="hero" style="border-top: none;">
+      <div>
+        <p class="eyebrow">macOS · menu bar utility</p>
+        <h1>Scan Screen QR Code</h1>
+        <p class="lede">Reads QR codes that are <strong>already on your screen</strong>, so you don't have to point a phone at your monitor. One click or hotkey, and the decoded text is on your clipboard.</p>
+        <div class="actions">
+          <a class="btn btn-primary" href="https://apps.apple.com/app/id6770797205">Download on the Mac App Store</a>
+          <a class="btn btn-ghost" href="https://github.com/spadin/scan-qr-code">Source on GitHub</a>
+        </div>
+        <p class="meta">macOS 14+ · free · open source · MIT</p>
+      </div>
+      <figure class="scene">
+        <div class="screen" role="img" aria-label="A Mac screen: the menu bar scan is chosen, a scanline sweeps a QR code in a window, and a HUD confirms the result was copied.">
+          <div class="mbar">
+            <span class="dot-ico"></span>
+            <span class="dot-ico round"></span>
+            <span class="qr-ico"><svg viewBox="0 0 7 7"><path d="M0 0h3v3H0zM1 1v1h1V1zM4 0h3v3H4zM5 1v1h1V1zM0 4h3v3H0zM1 5v1h1V5zM4 4h1v1H4zM6 4h1v1H6zM5 5h1v1H5zM4 6h1v1H4zM6 6h1v1H6z"/></svg></span>
+            <time>Tue 9:41 AM</time>
+          </div>
+          <div class="mdrop">
+            <div class="item sel">Scan Screen for QR Code</div>
+            <div class="item">Scan Selected Area for QR Code</div>
+            <hr>
+            <div class="item">✓ Open URL If Found</div>
+            <div class="item">Settings…</div>
+          </div>
+          <div class="qr-target">
+            <svg viewBox="0 0 25 25" shape-rendering="crispEdges" aria-hidden="true">
+              <path fill="#111114" d="M0 0h7v1H0zM8 0h3v1H8zM14 0h1v1H14zM18 0h7v1H18zM0 1h1v1H0zM6 1h1v1H6zM8 1h2v1H8zM11 1h1v1H11zM13 1h1v1H13zM16 1h1v1H16zM18 1h1v1H18zM24 1h1v1H24zM0 2h1v1H0zM2 2h3v1H2zM6 2h1v1H6zM8 2h3v1H8zM13 2h2v1H13zM18 2h1v1H18zM20 2h3v1H20zM24 2h1v1H24zM0 3h1v1H0zM2 3h3v1H2zM6 3h1v1H6zM9 3h1v1H9zM11 3h1v1H11zM13 3h4v1H13zM18 3h1v1H18zM20 3h3v1H20zM24 3h1v1H24zM0 4h1v1H0zM2 4h3v1H2zM6 4h1v1H6zM8 4h3v1H8zM12 4h3v1H12zM16 4h1v1H16zM18 4h1v1H18zM20 4h3v1H20zM24 4h1v1H24zM0 5h1v1H0zM6 5h1v1H6zM10 5h2v1H10zM13 5h2v1H13zM18 5h1v1H18zM24 5h1v1H24zM0 6h7v1H0zM8 6h1v1H8zM10 6h1v1H10zM12 6h1v1H12zM14 6h1v1H14zM16 6h1v1H16zM18 6h7v1H18zM9 7h3v1H9zM13 7h1v1H13zM15 7h1v1H15zM0 8h1v1H0zM3 8h6v1H3zM12 8h1v1H12zM14 8h4v1H14zM20 8h1v1H20zM22 8h3v1H22zM0 9h2v1H0zM3 9h1v1H3zM7 9h2v1H7zM11 9h2v1H11zM15 9h1v1H15zM19 9h5v1H19zM0 10h3v1H0zM4 10h1v1H4zM6 10h1v1H6zM10 10h1v1H10zM12 10h4v1H12zM17 10h1v1H17zM19 10h1v1H19zM21 10h1v1H21zM24 10h1v1H24zM3 11h1v1H3zM7 11h1v1H7zM9 11h1v1H9zM11 11h1v1H11zM14 11h2v1H14zM18 11h2v1H18zM21 11h4v1H21zM0 12h2v1H0zM4 12h1v1H4zM6 12h1v1H6zM8 12h1v1H8zM11 12h2v1H11zM16 12h1v1H16zM18 12h2v1H18zM24 12h1v1H24zM0 13h1v1H0zM3 13h2v1H3zM9 13h2v1H9zM13 13h1v1H13zM15 13h1v1H15zM17 13h1v1H17zM20 13h1v1H20zM23 13h1v1H23zM0 14h2v1H0zM3 14h2v1H3zM6 14h3v1H6zM11 14h3v1H11zM15 14h4v1H15zM20 14h5v1H20zM0 15h1v1H0zM3 15h1v1H3zM8 15h4v1H8zM14 15h3v1H14zM18 15h2v1H18zM21 15h2v1H21zM24 15h1v1H24zM0 16h1v1H0zM2 16h1v1H2zM5 16h3v1H5zM10 16h1v1H10zM12 16h2v1H12zM15 16h6v1H15zM22 16h2v1H22zM8 17h1v1H8zM10 17h3v1H10zM16 17h1v1H16zM20 17h1v1H20zM22 17h2v1H22zM0 18h7v1H0zM8 18h1v1H8zM10 18h5v1H10zM16 18h1v1H16zM18 18h1v1H18zM20 18h1v1H20zM24 18h1v1H24zM0 19h1v1H0zM6 19h1v1H6zM8 19h2v1H8zM11 19h1v1H11zM13 19h1v1H13zM15 19h2v1H15zM20 19h1v1H20zM23 19h2v1H23zM0 20h1v1H0zM2 20h3v1H2zM6 20h1v1H6zM8 20h5v1H8zM14 20h7v1H14zM0 21h1v1H0zM2 21h3v1H2zM6 21h1v1H6zM8 21h2v1H8zM11 21h1v1H11zM14 21h5v1H14zM23 21h2v1H23zM0 22h1v1H0zM2 22h3v1H2zM6 22h1v1H6zM11 22h1v1H11zM17 22h1v1H17zM20 22h5v1H20zM0 23h1v1H0zM6 23h1v1H6zM10 23h3v1H10zM15 23h1v1H15zM17 23h1v1H17zM19 23h2v1H19zM22 23h3v1H22zM0 24h7v1H0zM8 24h3v1H8zM12 24h1v1H12zM16 24h3v1H16zM21 24h1v1H21zM24 24h1v1H24z"/>
+            </svg>
+            <span class="scanline" aria-hidden="true"></span>
+          </div>
+          <div class="hud">Copied: https://github.com/spadin</div>
+        </div>
+        <figcaption>The whole app: a menu bar item, a scan, and your clipboard.</figcaption>
+      </figure>
+    </section>
 
-<section class="wrap">
-  <h2>What it does</h2>
-  <p class="section-sub">Finds and decodes codes anywhere on screen, then copies the result.</p>
-  <div class="features">
-    <div class="feature">
-      <div class="icon-tile">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 2v14a2 2 0 0 0 2 2h14"/><path d="M2 6h14a2 2 0 0 1 2 2v14"/></svg>
+    <section id="features">
+      <p class="eyebrow">what it does</p>
+      <h2>If you can see it, you can scan it.</h2>
+      <div class="prose">
+        <p>QR codes keep showing up where a phone camera is useless — a video call, a slide deck, a login page on your own screen. This app reads them in place.</p>
       </div>
-      <h3>Whole screen or a region</h3>
-      <p>Scan the entire display, or drag to select just the area you care about.</p>
-    </div>
-    <div class="feature">
-      <div class="icon-tile">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="6" width="20" height="12" rx="2"/><path d="M6 10h.01M10 10h.01M14 10h.01M18 10h.01M8 14h8"/></svg>
-      </div>
-      <h3>Menu bar or hotkey</h3>
-      <p>Trigger a scan from the menu bar icon or assign your own global keyboard shortcuts.</p>
-    </div>
-    <div class="feature">
-      <div class="icon-tile">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 3h6v6"/><path d="M10 14 21 3"/><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/></svg>
-      </div>
-      <h3>Open links automatically</h3>
-      <p>When a code is an http(s) URL, optionally open it in your browser right away.</p>
-    </div>
-    <div class="feature">
-      <div class="icon-tile">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg>
-      </div>
-      <h3>Powered by Apple Vision</h3>
-      <p>Reads angled, small, and low-contrast codes — plus Aztec, DataMatrix, and PDF417.</p>
-    </div>
-    <div class="feature">
-      <div class="icon-tile">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10Z"/><path d="m9 12 2 2 4-4"/></svg>
-      </div>
-      <h3>Private by design</h3>
-      <p>Capture and detection run entirely on your Mac. Nothing is uploaded or stored.</p>
-    </div>
-    <div class="feature">
-      <div class="icon-tile">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.24 12.24a6 6 0 0 0-8.49-8.49L5 10.5V19h8.5z"/><path d="M16 8 2 22"/><path d="M17.5 15H9"/></svg>
-      </div>
-      <h3>Lightweight</h3>
-      <p>A tiny sandboxed menu bar agent — no window clutter, no account, no analytics.</p>
-    </div>
-  </div>
-</section>
+      <ul class="grid">
+        <li><strong>Whole screen or a region.</strong> Scan the entire display, or drag a box around just the code you care about.</li>
+        <li><strong>Menu bar or global hotkey.</strong> Trigger a scan from the status item, or assign shortcuts and never leave the keyboard.</li>
+        <li><strong>Four symbologies.</strong> QR, Aztec, DataMatrix, and PDF417 — including angled, small, and low-contrast codes.</li>
+        <li><strong>Straight to the clipboard.</strong> The decoded text is copied and confirmed with a brief floating HUD.</li>
+        <li><strong>Links can open themselves.</strong> Optionally auto-open <code>http(s)</code> URLs; other schemes from a scanned code never launch.</li>
+        <li><strong>A tiny agent.</strong> Sandboxed, no Dock icon, no account, no analytics — it waits in the menu bar and does one job.</li>
+      </ul>
+    </section>
 
-<section class="soft">
-  <div class="wrap">
-    <h2>How it works</h2>
-    <p class="section-sub">From click to clipboard in a second.</p>
-    <div class="steps">
-      <div class="step">
-        <div class="num">1</div>
-        <div>
-          <h3>Choose a scan</h3>
-          <p>Click the menu bar icon and pick "Scan Screen for QR Code" or "Scan Selected Area" — or use your hotkey.</p>
+    <section id="how">
+      <p class="eyebrow">how it works</p>
+      <h2>From click to clipboard in about a second.</h2>
+      <div class="pipeline">
+        <div class="pipe-step">
+          <span class="g">01</span>
+          <div>
+            <h3>Choose a scan</h3>
+            <p>Pick "Scan Screen for QR Code" or "Scan Selected Area" from the menu bar icon — or press your hotkey.</p>
+          </div>
+        </div>
+        <div class="pipe-step">
+          <span class="g">02</span>
+          <div>
+            <h3>Vision finds the code</h3>
+            <p>The app captures the screen in-process with ScreenCaptureKit and decodes it with Apple's Vision framework. Nothing is written to disk.</p>
+          </div>
+        </div>
+        <div class="pipe-step">
+          <span class="g">03</span>
+          <div>
+            <h3>The result is copied</h3>
+            <p>The decoded text lands on your clipboard, a HUD confirms it, and if it's a link it can open in your browser automatically.</p>
+          </div>
         </div>
       </div>
-      <div class="step">
-        <div class="num">2</div>
-        <div>
-          <h3>It detects the code</h3>
-          <p>The app captures the screen in-process and decodes any QR, Aztec, DataMatrix, or PDF417 code with Apple's Vision framework.</p>
+    </section>
+
+    <section id="privacy">
+      <p class="eyebrow">privacy</p>
+      <h2>Screen recording is the most sensitive permission on your Mac. This app treats it that way.</h2>
+      <div class="fit">
+        <div class="fit-col yes">
+          <h3>everything happens on your Mac</h3>
+          <ul>
+            <li>Capture runs in-process with ScreenCaptureKit.</li>
+            <li>Detection is on-device, using Apple's Vision framework.</li>
+            <li>The app is sandboxed with the minimum entitlements.</li>
+            <li>The full source is on GitHub for anyone to inspect.</li>
+          </ul>
+        </div>
+        <div class="fit-col no">
+          <h3>it never…</h3>
+          <ul>
+            <li>Uploads anything, anywhere.</li>
+            <li>Writes a screenshot to disk — captures live and die in memory.</li>
+            <li>Runs analytics, tracking, or crash reporting.</li>
+            <li>Asks for an account.</li>
+          </ul>
         </div>
       </div>
-      <div class="step">
-        <div class="num">3</div>
-        <div>
-          <h3>Result on your clipboard</h3>
-          <p>The decoded text is copied and confirmed with a brief floating HUD. If it's a link, it can open automatically.</p>
-        </div>
+      <p class="fit-note">The App Store privacy label reads <strong>"Data Not Collected"</strong> — because there is nothing to collect it with.</p>
+    </section>
+
+    <section id="support">
+      <p class="eyebrow">support</p>
+      <h2>Stuck? Two fixes cover almost everything.</h2>
+      <div class="qa">
+        <h3>Nothing happens when I scan</h3>
+        <p>macOS requires <strong>Screen Recording</strong> permission. The system prompts on the first scan — grant it in <strong>System Settings ▸ Privacy &amp; Security ▸ Screen Recording</strong>, enable Scan Screen QR Code, then scan again.</p>
+
+        <h3>"No QR code found"</h3>
+        <p>Make sure the code is fully visible and not covered by another window. For small or tightly cropped codes, use <strong>Scan Selected Area</strong> and drag a box around just the code.</p>
+
+        <h3>Requirements</h3>
+        <p>macOS 14 (Sonoma) or later. Selected-area scans currently target the main display.</p>
+
+        <h3>Bugs and feature requests</h3>
+        <p>Please <a href="https://github.com/spadin/scan-qr-code/issues/new">open a GitHub issue</a> — or check <a href="https://github.com/spadin/scan-qr-code/issues">existing issues</a> first. I read all of them.</p>
       </div>
-    </div>
-  </div>
-</section>
+    </section>
 
-<section class="wrap">
-  <h2>Privacy</h2>
-  <p class="section-sub">Built to be trusted with the most sensitive permission on your Mac.</p>
-  <div class="prose">
-    <ul>
-      <li>Screen capture and code detection happen <strong>entirely on your Mac</strong>.</li>
-      <li><strong>Nothing is uploaded</strong>, nothing is stored, and no screenshot is written to disk.</li>
-      <li>No analytics, no tracking, no account — the App Store privacy label is <strong>"Data Not Collected."</strong></li>
-      <li>The app is <strong>sandboxed</strong>, and the full source is <a href="https://github.com/spadin/scan-qr-code">open for anyone to inspect</a>.</li>
-    </ul>
-  </div>
-</section>
+    <section id="get">
+      <p class="eyebrow">get it</p>
+      <h2>Free on the Mac App Store.</h2>
+      <div class="prose"><p>No purchase, no subscription, no upsell — it's a utility.</p></div>
+      <div class="actions">
+        <a class="btn btn-primary" href="https://apps.apple.com/app/id6770797205">Download on the Mac App Store</a>
+        <a class="btn btn-ghost" href="https://github.com/spadin/scan-qr-code">Source on GitHub</a>
+      </div>
+    </section>
+  </main>
 
-<section class="soft" id="support">
-  <div class="wrap">
-    <h2>Support</h2>
-    <p class="section-sub">Questions, bugs, or feedback — here's how to get help.</p>
-    <div class="prose">
-      <h3>Contact</h3>
-      <p>Found a bug or have a feature request? Please <a href="https://github.com/spadin/scan-qr-code/issues/new">open a GitHub issue</a> — or browse <a href="https://github.com/spadin/scan-qr-code/issues">existing issues</a> first.</p>
-
-      <h3>"Nothing happens when I scan"</h3>
-      <p>macOS requires <strong>Screen Recording</strong> permission. On the first scan the system prompts you — grant it in <strong>System Settings ▸ Privacy &amp; Security ▸ Screen Recording</strong>, enable Scan Screen QR Code, then try the scan again.</p>
-
-      <h3>"No QR code found"</h3>
-      <p>Make sure the code is fully visible on screen and not covered by another window. For small or tightly cropped codes, try "Scan Selected Area" and drag a box around just the code.</p>
-
-      <h3>Requirements</h3>
-      <p>macOS 14 (Sonoma) or later. Scanning the selected area currently targets the main display.</p>
-    </div>
-  </div>
-</section>
-
-<footer>
-  <div class="wrap">
-    <p>Scan Screen QR Code — a free, open-source macOS utility.<br />
-    MIT licensed · <a href="https://github.com/spadin/scan-qr-code">Source on GitHub</a></p>
-  </div>
-</footer>
+  <footer class="site-foot">
+    <p>This page is a single HTML file, with no analytics or trackers.</p>
+    <p>© 2026 Sandro Padin · MIT licensed · <a href="https://github.com/spadin/scan-qr-code">github.com/spadin/scan-qr-code</a> · more small tools at <a href="https://sa.ndropad.in/">sa.ndropad.in</a></p>
+  </footer>
+</div>
 
 </body>
 </html>
