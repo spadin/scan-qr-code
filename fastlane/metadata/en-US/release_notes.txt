@@ -1,1 +1,3 @@
-Initial release.
+Scan codes on any connected monitor.
+
+This update adds full multi-monitor support for QR, Aztec, DataMatrix, and PDF417 codes. Full-screen scans now check every active display, and area selection works on secondary monitors—including mixed Retina display setups.

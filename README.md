@@ -95,13 +95,17 @@ uses no private APIs, and captures in-process; release tooling is wired with
 **Cutting a new version (account + certs already set up):**
 
 ```bash
-fastlane release      # certs → build+sign .pkg → upload to App Store Connect
+op run --env-file=.env.asc -- fastlane release
+# certs → build+sign .pkg → upload to App Store Connect
+
+op run --env-file=.env.asc -- fastlane deliver_metadata
+# push release notes + listing metadata to the configured App Store version
 ```
 
-or step by step: `fastlane certs`, `fastlane package`, `fastlane upload`. Bump
-`CFBundleVersion`, update `fastlane/metadata/en-US/release_notes.txt`, then bind
-the new build to the version and submit from App Store Connect once it finishes
-processing.
+Update `release.env` and `fastlane/metadata/en-US/release_notes.txt` first,
+then bind the processed build to that version and submit it from App Store
+Connect. The complete validation, upload, submission, and post-release
+checklist is in [docs/releasing.md](docs/releasing.md).
 
 <details>
 <summary>One-time account setup (already done for this app)</summary>

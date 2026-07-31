@@ -21,6 +21,23 @@ done
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$ROOT"
 
+# Read the checked-in release defaults while allowing explicit one-off
+# environment overrides.
+APP_VERSION_OVERRIDE="${APP_VERSION:-}"
+BUILD_NUMBER_OVERRIDE="${BUILD_NUMBER:-}"
+source "$ROOT/release.env"
+APP_VERSION="${APP_VERSION_OVERRIDE:-$APP_VERSION}"
+BUILD_NUMBER="${BUILD_NUMBER_OVERRIDE:-$BUILD_NUMBER}"
+
+[[ "$APP_VERSION" =~ ^[0-9]+(\.[0-9]+){1,2}$ ]] || {
+  echo "invalid APP_VERSION: $APP_VERSION" >&2
+  exit 2
+}
+[[ "$BUILD_NUMBER" =~ ^[0-9]+$ ]] || {
+  echo "invalid BUILD_NUMBER: $BUILD_NUMBER" >&2
+  exit 2
+}
+
 # APP_NAME is the internal name: scheme, target, executable, CFBundleName.
 # APP_DISPLAY_NAME is the .app bundle's filename — what Finder / the
 # Applications folder show the user. They are deliberately different.
@@ -78,11 +95,6 @@ XCODE_BUILD="$(awk '/^Build version/ {print $3}' <<<"$XCODE_RAW")"
 # DTXcode: 2-digit major, 1-digit minor, 1-digit patch (e.g. 26.4.1 -> 2641).
 DTXCODE="$(awk '/^Xcode/ {print $2}' <<<"$XCODE_RAW" | awk -F. '{printf "%02d%d%d", $1, $2, $3}')"
 
-# CFBundleVersion must increase with every upload — Apple rejects duplicates.
-# Build 4 was the last submitted; 5 adds the welcome/how-to window. Override
-# with BUILD_NUMBER=… for a one-off.
-BUILD_NUMBER="${BUILD_NUMBER:-5}"
-
 cat > "$APP_DIR/Contents/Info.plist" <<PLIST
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
@@ -94,7 +106,7 @@ cat > "$APP_DIR/Contents/Info.plist" <<PLIST
   <key>CFBundleIdentifier</key><string>$BUNDLE_ID</string>
   <key>CFBundleInfoDictionaryVersion</key><string>6.0</string>
   <key>CFBundlePackageType</key><string>APPL</string>
-  <key>CFBundleShortVersionString</key><string>1.0.0</string>
+  <key>CFBundleShortVersionString</key><string>$APP_VERSION</string>
   <key>CFBundleVersion</key><string>$BUILD_NUMBER</string>
   <key>CFBundleSupportedPlatforms</key><array><string>MacOSX</string></array>
   <key>LSMinimumSystemVersion</key><string>14.0</string>
