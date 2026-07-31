@@ -85,7 +85,9 @@ agent shows no UI on launch, so the reviewer never found the status item.
 Fixed by the welcome/how-to window (`WelcomeWindow.swift`) that auto-shows on
 launch independent of the status item; build 5 cleared review.
 
-For the next version: bump CFBundleVersion, update
-`fastlane/metadata/en-US/release_notes.txt`, `fastlane release`, bind the build
-to the version, submit. See the project memory (`app-store-submission-status`)
-for the full cert + fastlane pipeline.
+Version 1.0.1 / build 6 is prepared as the multi-monitor bug-fix release. Run
+`fastlane release`, push metadata with `fastlane deliver_metadata`, bind the
+processed build to version 1.0.1, then submit. See the project memory
+(`app-store-submission-status`) and `docs/releasing.md` for the full cert,
+validation, Fastlane, and App Store Connect pipeline. Version defaults live in
+`release.env`; update them and the release notes together for each release.
