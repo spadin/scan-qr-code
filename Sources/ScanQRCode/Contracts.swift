@@ -12,7 +12,7 @@ import CoreGraphics
 
 /// Captures pixels from the screen, in-process, as a `CGImage`.
 protocol ScreenCapturing {
-    /// Capture the main display.
+    /// Capture all active displays as one image.
     /// - Throws: `ScanError.screenRecordingPermissionDenied` if TCC denied,
     ///           `ScanError.captureFailed` for any other failure.
     func captureFullScreen() async throws -> CGImage

@@ -6,31 +6,40 @@ import AppKit
 /// (AppKit convention: bottom-left origin).
 @MainActor
 final class SelectionOverlay {
-    private var window: SelectionWindow?
+    private var windows: [SelectionWindow] = []
 
-    /// Presents the overlay on the main display and resolves with the dragged
-    /// rectangle. Throws `ScanError.cancelled` on Escape, an empty drag, or a
-    /// plain click.
+    /// Presents an overlay on every display and resolves with the rectangle
+    /// dragged on any one of them. Throws `ScanError.cancelled` on Escape, an
+    /// empty drag, or a plain click.
     func selectRegion() async throws -> CGRect {
-        guard let screen = NSScreen.main else { throw ScanError.captureFailed }
+        let screens = NSScreen.screens
+        guard !screens.isEmpty else { throw ScanError.captureFailed }
 
         let rect: CGRect? = await withCheckedContinuation { continuation in
-            let window = SelectionWindow(screen: screen) { result in
-                continuation.resume(returning: result)
+            var finished = false
+            windows = screens.map { screen in
+                SelectionWindow(screen: screen) { result in
+                    guard !finished else { return }
+                    finished = true
+                    continuation.resume(returning: result.map {
+                        $0.offsetBy(dx: screen.frame.minX, dy: screen.frame.minY)
+                    })
+                }
             }
-            self.window = window
+
             NSApp.activate(ignoringOtherApps: true)
-            window.makeKeyAndOrderFront(nil)
+            windows.forEach { $0.orderFront(nil) }
+            let mainIndex = screens.firstIndex { $0 == NSScreen.main } ?? 0
+            windows[mainIndex].makeKeyAndOrderFront(nil)
         }
 
-        window?.orderOut(nil)
-        window = nil
+        windows.forEach { $0.orderOut(nil) }
+        windows.removeAll()
 
         guard let rect, rect.width >= 4, rect.height >= 4 else {
             throw ScanError.cancelled
         }
-        // Convert window-local rect to global screen coordinates.
-        return rect.offsetBy(dx: screen.frame.origin.x, dy: screen.frame.origin.y)
+        return rect
     }
 }
 

@@ -21,10 +21,10 @@ Prefer to build it yourself? See [Build](#build) below.
 
 Click the menu bar icon (a QR viewfinder) for:
 
-- **Scan Screen for QR Code** — captures the main display, detects any QR code,
-  copies the first match to the clipboard, and shows a floating HUD.
-- **Scan Selected Area for QR Code** — dims the screen and lets you drag a
-  region to scan just that selection. Escape cancels silently.
+- **Scan Screen for QR Code** — captures every connected display, detects any
+  QR code, copies the first match to the clipboard, and shows a floating HUD.
+- **Scan Selected Area for QR Code** — dims every display and lets you drag a
+  region on any one of them. Escape cancels silently.
 - **Open URL If Found** — a toggle: when on, a result that is a well-formed
   http(s) URL is opened in your browser (in addition to being copied).
 

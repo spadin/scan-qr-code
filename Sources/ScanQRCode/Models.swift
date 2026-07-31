@@ -2,9 +2,9 @@ import Foundation
 
 /// Which scan the user requested. Mirrors the two Raycast commands.
 enum ScanMode {
-    /// Silent full-screen capture (`screencapture -x`).
+    /// Silent capture of all active displays.
     case fullScreen
-    /// Interactive crosshair region selection (`screencapture -x -i`).
+    /// Interactive crosshair region selection.
     case selection
 }
 

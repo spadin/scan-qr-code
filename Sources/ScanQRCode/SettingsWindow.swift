@@ -36,7 +36,7 @@ private struct SettingsView: View {
                 LabeledContent("Scan Screen for QR Code") {
                     KeyboardShortcuts.Recorder(for: .scanScreen)
                 }
-                Text("Silently captures the whole screen and copies the first QR code found.")
+                Text("Silently captures every display and copies the first QR code found.")
                     .font(.caption)
                     .foregroundStyle(.secondary)
             }
