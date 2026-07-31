@@ -13,7 +13,7 @@ Re-architected to be **Mac App Store eligible** (sandboxed, in-process capture).
 ## Commands
 
 ```bash
-swift build && swift test          # compile + tests (4 tests, keep green)
+swift build && swift test          # compile + tests (6 tests, keep green)
 ./scripts/build-app.sh --run       # assemble build/ScanQRCode.app and (re)launch
 ./scripts/build-app.sh --debug     # faster debug build
 ./scripts/uninstall.sh [--purge]   # clean slate (TCC + container + prefs)
@@ -51,7 +51,8 @@ does. Don't widen the seam casually — it's deliberately small.
   `mailto:`/`tel:`/custom schemes from a scanned code) — see `ScanEngine`.
 - **Coordinates**: `ScreenCapture` converts the overlay's global bottom-left
   rect to display-local top-left points for `SCStreamConfiguration.sourceRect`.
-  Selection currently targets the **main display only** (known limitation).
+  Selection overlays every active display and captures from the display where
+  the drag began.
 
 ## Naming (do not change)
 
